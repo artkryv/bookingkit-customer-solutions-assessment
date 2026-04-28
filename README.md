@@ -59,8 +59,6 @@ Write the reply you would send. The client is non-technical. Your email should:
 
 **Hints:** Use browser DevTools to verify the widget loads. No hints on implementation approach.
 
-> **Widget not rendering despite a correct implementation?** The bookingkit sandbox widget is a live third-party service. If the widget container loads but nothing appears after 30 seconds - and your script injection approach looks correct - this may be a sandbox outage rather than a code problem. Document what you did, note the symptom, and contact HR at **sabine.strelow@bookingkit.de** so we can verify. Move on to the next task.
-
 ---
 
 ### Task 3 - Connect tour selection to the widget (required)
