@@ -9,8 +9,6 @@ npm install
 npm run dev
 ```
 
-> **Blocked on setup?** If `npm install` or `npm run dev` fail and you cannot resolve it within 10 minutes, reach out to HR at **sabine.strelow@bookingkit.de** - do not lose assessment time on environment issues.
-
 ---
 
 ## Context
