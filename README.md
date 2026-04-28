@@ -143,7 +143,7 @@ The sandbox contains one active event. The same event ID is also embedded in the
 
 **Bonus:** If an event has zero available dates in the next 10 days, dim the card and show *"Sold out"*.
 
-> **API returning 401, 403, or no data?** First check that `.env.local` is present and the dev server was restarted after adding it. If credentials are confirmed correct and the sandbox API still fails, this may be an infrastructure issue on our side. Document what you tried (request, response, what you expected), and contact HR at **sabine.strelow@bookingkit.de**. Move on to the next task.
+> **API returning 401, 403, or no data?** First check that `.env.local` is present and the dev server was restarted after adding it. If credentials are confirmed correct and the sandbox API still fails, this may be an infrastructure issue on our side. Document what you tried (request, response, what you expected), and reach out to Bookingkit again.
 
 ---
 
