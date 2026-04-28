@@ -26,7 +26,6 @@ import { useState, useEffect } from "react";
 const TOURS = [
   {
     id: 1,
-    bookingkitEventId: null, // fetch from GET /events using credentials provided by HR
     title: "Museum Island Express",
     description: "Skip the line at Berlin's most famous museums and discover 6,000 years of history.",
     price: 29,
@@ -38,7 +37,6 @@ const TOURS = [
   },
   {
     id: 2,
-    bookingkitEventId: null, // fetch from GET /events using credentials provided by HR
     title: "Underground Bunker Tour",
     description: "Explore the dark history beneath the city streets in authentic WWII air-raid shelters.",
     price: 18,
@@ -50,7 +48,6 @@ const TOURS = [
   },
   {
     id: 3,
-    bookingkitEventId: null, // fetch from GET /events using credentials provided by HR
     title: "Berlin Wall Bike Tour",
     description: "A scenic ride along the former border, visiting Checkpoint Charlie and East Side Gallery.",
     price: 35,
@@ -62,7 +59,6 @@ const TOURS = [
   },
   {
     id: 4,
-    bookingkitEventId: null, // fetch from GET /events using credentials provided by HR
     title: "Street Art & Graffiti Workshop",
     description: "Learn the techniques from local artists and create your own masterpiece on a canvas.",
     price: 45,
@@ -323,7 +319,7 @@ export default function App() {
               Select your preferred tour and dates below. Our booking system is powered by bookingkit for a seamless experience.
             </p>
 
-            {/* Widget Container — candidate task: embed the bookingkit widget here */}
+            {/* Widget Container */}
             <div id="bookingKitContainer" className="w-full max-w-4xl min-h-[400px]" />
             
             <p className="mt-8 text-xs text-brand-ink/40 font-medium">
