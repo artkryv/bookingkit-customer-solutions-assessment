@@ -32,6 +32,12 @@ This works on a plain HTML page. Your task is to make it work in this React app.
 
 ---
 
+## Documentation
+
+bookingkit developer docs: https://developers.bookingkit.com/
+
+---
+
 ## Assessment Tasks
 
 ### Task 1 - Write a merchant-facing diagnosis email (required)
@@ -86,7 +92,7 @@ Write the reply you would send. The client is non-technical. Your email should:
 
 **Scenario:** The client wants to drive conversions by showing real-time urgency on the tour cards - for example: *"Selling fast - only 3 spots left this week"* or *"Nearly full"* badges. The data should come live from the bookingkit API, not be hardcoded.
 
-**Setup:** You will receive an email from HR with your `client_id` and `client_secret`. Copy `.env.local.example` to `.env.local`, fill in those values, and restart the dev server.
+**Setup:** Use the credentials shared with you earlier. Copy `.env.local.example` to `.env.local`, fill in those values, and restart the dev server.
 
 ```bash
 cp .env.local.example .env.local
