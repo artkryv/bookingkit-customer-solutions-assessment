@@ -4,22 +4,19 @@
  */
 
 import { motion, AnimatePresence } from "motion/react";
-import { 
-  MapPin, 
-  Calendar, 
-  Clock, 
-  Star, 
-  ChevronRight, 
-  Menu, 
-  X, 
-  Instagram, 
-  Facebook, 
+import {
+  MapPin,
+  Calendar,
+  Clock,
+  Star,
+  ChevronRight,
+  Menu,
+  X,
+  Instagram,
+  Facebook,
   Twitter,
   Search,
   ArrowRight,
-  CheckCircle2,
-  Users,
-  CreditCard
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -43,7 +40,7 @@ const TOURS = [
     duration: "90 Mins",
     rating: 4.8,
     reviews: 245,
-    image: "https://images.unsplash.com/photo-1599946347341-6cd394796175?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1634152962476-4b8a00e1915c?auto=format&fit=crop&w=800&q=80",
     tag: "Historical"
   },
   {
@@ -73,33 +70,45 @@ const TOURS = [
 export default function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [selectedTour, setSelectedTour] = useState<typeof TOURS[0] | null>(null);
-  const [bookingStep, setBookingStep] = useState<'details' | 'payment' | 'success'>('details');
-  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
-
+  const [widgetStatus, setWidgetStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    const scriptSrc =
+      "https://e4f3731ff5f897d8041de92c673fc021.widget-sandbox.bookingkit.net/bkscript/a3eaf40ba1e10a325057e1c093a33348/";
+
+    const existingScript = document.querySelector(`script[src="${scriptSrc}"]`);
+
+    if (existingScript) {
+      setWidgetStatus("ready");
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = scriptSrc;
+    script.async = true;
+
+    script.onload = () => {
+      setWidgetStatus("ready");
+    };
+
+    script.onerror = () => {
+      setWidgetStatus("error");
+    };
+
+    document.body.appendChild(script);
+
+    return () => {
+      script.remove();
+    };
+  }, []);
+
   const scrollToBooking = () => {
     document.getElementById('booking-section')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const openBooking = (tour: typeof TOURS[0]) => {
-    setSelectedTour(tour);
-    setBookingStep('details');
-    setIsBookingModalOpen(true);
-  };
-
-  const handleBookingSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (bookingStep === 'details') {
-      setBookingStep('payment');
-    } else if (bookingStep === 'payment') {
-      setBookingStep('success');
-    }
   };
 
   return (
@@ -116,7 +125,7 @@ export default function App() {
             <a href="#" className="hover:text-brand-olive transition-colors">Tours</a>
             <a href="#" className="hover:text-brand-olive transition-colors">About</a>
             <a href="#" className="hover:text-brand-olive transition-colors">Contact</a>
-            <button 
+            <button
               onClick={scrollToBooking}
               className="bg-brand-olive text-white px-6 py-2 rounded-full hover:bg-brand-ink transition-all"
             >
@@ -132,7 +141,7 @@ export default function App() {
         {/* Mobile Menu */}
         <AnimatePresence>
           {isMenuOpen && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
@@ -142,7 +151,7 @@ export default function App() {
                 <a href="#" className="text-lg font-serif">Tours</a>
                 <a href="#" className="text-lg font-serif">About</a>
                 <a href="#" className="text-lg font-serif">Contact</a>
-                <button 
+                <button
                   onClick={() => { scrollToBooking(); setIsMenuOpen(false); }}
                   className="bg-brand-olive text-white px-6 py-3 rounded-full"
                 >
@@ -157,14 +166,14 @@ export default function App() {
       {/* Hero Section */}
       <section className="relative h-[90vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img 
-            src="https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=1920&q=80" 
+          <img
+            src="https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&fit=crop&w=1920&q=80"
             alt="Berlin Skyline"
             className="w-full h-full object-cover brightness-50"
             referrerPolicy="no-referrer"
           />
         </div>
-        
+
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center text-white">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
@@ -177,7 +186,7 @@ export default function App() {
               Discover hidden gems, world-class museums, and the vibrant culture of Germany's capital with our expert guides.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button 
+              <button
                 onClick={scrollToBooking}
                 className="bg-white text-brand-ink px-10 py-4 rounded-full font-medium hover:bg-brand-cream transition-all flex items-center justify-center gap-2 group"
               >
@@ -192,7 +201,7 @@ export default function App() {
         </div>
 
         {/* Scroll Indicator */}
-        <motion.div 
+        <motion.div
           animate={{ y: [0, 10, 0] }}
           transition={{ duration: 2, repeat: Infinity }}
           className="absolute bottom-10 left-1/2 -translate-x-1/2 text-white/50"
@@ -258,11 +267,11 @@ export default function App() {
               transition={{ delay: index * 0.1 }}
               viewport={{ once: true }}
               className="group cursor-pointer"
-              onClick={() => openBooking(tour)}
+              onClick={scrollToBooking}
             >
               <div className="relative aspect-[4/5] rounded-3xl overflow-hidden mb-6">
-                <img 
-                  src={tour.image} 
+                <img
+                  src={tour.image}
                   alt={tour.title}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                   referrerPolicy="no-referrer"
@@ -273,14 +282,19 @@ export default function App() {
                   </span>
                 </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-6">
-                  <button 
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      scrollToBooking();
+                    }}
                     className="w-full bg-white text-brand-ink py-3 rounded-xl font-bold translate-y-4 group-hover:translate-y-0 transition-transform"
                   >
                     Quick Book
                   </button>
                 </div>
               </div>
-              
+
               <div className="flex justify-between items-start mb-2">
                 <h3 className="text-xl font-serif font-bold group-hover:text-brand-olive transition-colors">{tour.title}</h3>
                 <div className="flex items-center gap-1 text-sm font-bold">
@@ -288,11 +302,11 @@ export default function App() {
                   {tour.rating}
                 </div>
               </div>
-              
+
               <p className="text-sm text-brand-ink/60 mb-4 line-clamp-2 leading-relaxed">
                 {tour.description}
               </p>
-              
+
               <div className="flex items-center justify-between pt-4 border-t border-brand-ink/5">
                 <div className="flex items-center gap-4 text-xs text-brand-ink/40 font-medium">
                   <div className="flex items-center gap-1">
@@ -320,176 +334,32 @@ export default function App() {
             </p>
 
             {/* Widget Container */}
-            <div id="bookingKitContainer" className="w-full max-w-4xl min-h-[400px]" />
-            
+            <div className="w-full max-w-4xl min-h-[400px]">
+              {widgetStatus === "loading" && (
+                <div className="w-full min-h-[400px] rounded-3xl bg-white/70 flex items-center justify-center text-brand-ink/60">
+                  Loading booking options...
+                </div>
+              )}
+
+              {widgetStatus === "error" && (
+                <div className="w-full min-h-[300px] rounded-3xl bg-white/70 flex items-center justify-center text-center px-6 text-brand-ink/70">
+                  The booking widget could not be loaded right now. Please refresh the page or try again later.
+                </div>
+              )}
+
+              <div
+                id="bookingKitContainer"
+                data-cw="a3eaf40ba1e10a325057e1c093a33348"
+                className={widgetStatus === "error" ? "hidden" : "w-full min-h-[400px]"}
+              />
+            </div>
+
             <p className="mt-8 text-xs text-brand-ink/40 font-medium">
               Trusted by 10,000+ travelers every year. Secure payment guaranteed.
             </p>
           </div>
         </div>
       </section>
-
-      {/* Booking Modal */}
-      <AnimatePresence>
-        {isBookingModalOpen && selectedTour && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsBookingModalOpen(false)}
-              className="absolute inset-0 bg-brand-ink/60 backdrop-blur-sm"
-            />
-            
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-2xl bg-white rounded-[2.5rem] overflow-hidden shadow-2xl"
-            >
-              <button 
-                onClick={() => setIsBookingModalOpen(false)}
-                className="absolute top-6 right-6 z-10 w-10 h-10 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center hover:bg-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div className="grid grid-cols-1 md:grid-cols-2">
-                {/* Modal Sidebar/Image */}
-                <div className="hidden md:block relative h-full min-h-[500px]">
-                  <img 
-                    src={selectedTour.image} 
-                    alt={selectedTour.title}
-                    className="absolute inset-0 w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/80 to-transparent flex flex-col justify-end p-8 text-white">
-                    <h3 className="text-3xl font-serif mb-2">{selectedTour.title}</h3>
-                    <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-widest opacity-80">
-                      <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {selectedTour.duration}</span>
-                      <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-white" /> {selectedTour.rating}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Modal Content */}
-                <div className="p-8 md:p-12 flex flex-col h-full">
-                  {bookingStep === 'details' && (
-                    <motion.div 
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className="flex-1"
-                    >
-                      <span className="text-brand-olive font-bold uppercase tracking-widest text-[10px] mb-2 block">Step 1 of 2</span>
-                      <h4 className="text-3xl font-serif mb-8">Booking Details</h4>
-                      
-                      <form onSubmit={handleBookingSubmit} className="space-y-6">
-                        <div>
-                          <label className="block text-[10px] uppercase tracking-widest text-brand-ink/50 font-bold mb-2">Select Date</label>
-                          <div className="relative">
-                            <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-olive" />
-                            <input type="date" required className="w-full bg-brand-cream border-none rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none focus:ring-2 focus:ring-brand-olive/20" />
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <label className="block text-[10px] uppercase tracking-widest text-brand-ink/50 font-bold mb-2">Number of Guests</label>
-                          <div className="relative">
-                            <Users className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-olive" />
-                            <select className="w-full bg-brand-cream border-none rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none appearance-none">
-                              <option>1 Guest</option>
-                              <option>2 Guests</option>
-                              <option>3 Guests</option>
-                              <option>4+ Guests</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="pt-4 border-t border-brand-ink/5 flex justify-between items-center mb-8">
-                          <span className="text-sm font-medium text-brand-ink/60">Total Price</span>
-                          <span className="text-2xl font-serif font-bold text-brand-olive">€{selectedTour.price}</span>
-                        </div>
-
-                        <button type="submit" className="w-full bg-brand-olive text-white py-4 rounded-xl font-bold hover:bg-brand-ink transition-all flex items-center justify-center gap-2">
-                          Continue to Payment
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-                      </form>
-                    </motion.div>
-                  )}
-
-                  {bookingStep === 'payment' && (
-                    <motion.div 
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className="flex-1"
-                    >
-                      <span className="text-brand-olive font-bold uppercase tracking-widest text-[10px] mb-2 block">Step 2 of 2</span>
-                      <h4 className="text-3xl font-serif mb-8">Payment</h4>
-                      
-                      <form onSubmit={handleBookingSubmit} className="space-y-6">
-                        <div>
-                          <label className="block text-[10px] uppercase tracking-widest text-brand-ink/50 font-bold mb-2">Card Number</label>
-                          <div className="relative">
-                            <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-olive" />
-                            <input type="text" placeholder="**** **** **** ****" required className="w-full bg-brand-cream border-none rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none focus:ring-2 focus:ring-brand-olive/20" />
-                          </div>
-                        </div>
-                        
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-[10px] uppercase tracking-widest text-brand-ink/50 font-bold mb-2">Expiry</label>
-                            <input type="text" placeholder="MM/YY" required className="w-full bg-brand-cream border-none rounded-xl py-3 px-4 text-sm font-medium outline-none focus:ring-2 focus:ring-brand-olive/20" />
-                          </div>
-                          <div>
-                            <label className="block text-[10px] uppercase tracking-widest text-brand-ink/50 font-bold mb-2">CVC</label>
-                            <input type="text" placeholder="***" required className="w-full bg-brand-cream border-none rounded-xl py-3 px-4 text-sm font-medium outline-none focus:ring-2 focus:ring-brand-olive/20" />
-                          </div>
-                        </div>
-
-                        <button type="submit" className="w-full bg-brand-olive text-white py-4 rounded-xl font-bold hover:bg-brand-ink transition-all flex items-center justify-center gap-2 mt-8">
-                          Confirm Booking
-                          <CheckCircle2 className="w-4 h-4" />
-                        </button>
-                        
-                        <button 
-                          type="button"
-                          onClick={() => setBookingStep('details')}
-                          className="w-full text-brand-ink/40 text-xs font-bold uppercase tracking-widest hover:text-brand-ink transition-colors"
-                        >
-                          Back to Details
-                        </button>
-                      </form>
-                    </motion.div>
-                  )}
-
-                  {bookingStep === 'success' && (
-                    <motion.div 
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="flex-1 flex flex-col items-center justify-center text-center"
-                    >
-                      <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6">
-                        <CheckCircle2 className="w-10 h-10" />
-                      </div>
-                      <h4 className="text-3xl font-serif mb-4">Booking Confirmed!</h4>
-                      <p className="text-brand-ink/60 mb-8">
-                        Thank you for booking with Adventure Berlin. We've sent a confirmation email with all the details.
-                      </p>
-                      <button 
-                        onClick={() => setIsBookingModalOpen(false)}
-                        className="bg-brand-olive text-white px-8 py-3 rounded-xl font-bold hover:bg-brand-ink transition-all"
-                      >
-                        Close
-                      </button>
-                    </motion.div>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* Footer */}
       <footer className="bg-brand-ink text-white pt-24 pb-12">
@@ -515,7 +385,7 @@ export default function App() {
                 </a>
               </div>
             </div>
-            
+
             <div>
               <h4 className="font-serif text-xl mb-8">Quick Links</h4>
               <ul className="flex flex-col gap-4 text-white/50 font-medium">
@@ -525,7 +395,7 @@ export default function App() {
                 <li><a href="#" className="hover:text-white transition-colors">FAQ</a></li>
               </ul>
             </div>
-            
+
             <div>
               <h4 className="font-serif text-xl mb-8">Contact Us</h4>
               <ul className="flex flex-col gap-4 text-white/50 font-medium">
@@ -540,7 +410,7 @@ export default function App() {
               </ul>
             </div>
           </div>
-          
+
           <div className="pt-12 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-6 text-xs text-white/30 font-medium uppercase tracking-widest">
             <p>&copy; 2026 Adventure Berlin GmbH. All rights reserved.</p>
             <div className="flex gap-8">
