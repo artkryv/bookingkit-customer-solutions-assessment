@@ -84,9 +84,9 @@ The app requests an OAuth access token using the provided sandbox credentials, c
 
 The badge logic follows the requested thresholds: “Almost full” for occupancy above 80%, “Selling fast” above 50%, “Only N spots left” when fewer than 5 spots are available, and “Sold out” when there are no available dates or no available slots. Sold-out cards are visually dimmed.
 
-During local testing, all available dates returned by the sandbox API had `available_slots: 10`, so the event was not sold out and did not qualify for the “Only N spots left” badge. The response also did not expose `capacity` and `booked` values, so I could not honestly calculate `total_booked / total_capacity` for the occupancy-based badges. In that case, the implementation follows the requested `< 50% → No badge` behavior instead of hardcoding an urgency badge.
+During local testing, all available dates returned by the sandbox API had `available_slots: 10`, so the event was not sold out and did not qualify for the “Only N spots left” badge. The response also did not expose `capacity` and `booked` values, so I could not honestly calculate `total_booked / total_capacity` for the occupancy-based badges. In that case, the implementation does not show an occupancy-based urgency badge instead of hardcoding one.
 
-The mock tour cards do not include bookingkit event IDs, so I matched the sandbox event returned by the API to the primary tour card in the UI.
+The mock tour cards do not include bookingkit event IDs, so I added a small matching helper that first tries to match the bookingkit event title to a tour title and falls back to the primary tour card when the sandbox event title does not correspond to any mock tour title.
 
 The API integration does not block the page render. If the API request fails, the page still works normally and logs a warning instead of breaking the UI.
 

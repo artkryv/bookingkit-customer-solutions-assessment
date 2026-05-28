@@ -208,6 +208,18 @@ function calculateAvailabilityBadge(dates: BookingkitDate[]): AvailabilityBadge 
   return null;
 }
 
+function findMatchingTour(event: BookingkitEvent) {
+  const eventTitle = (event.title ?? event.name ?? "").toLowerCase();
+
+  const titleMatch = TOURS.find((tour) => {
+    const tourTitle = tour.title.toLowerCase();
+
+    return eventTitle.includes(tourTitle) || tourTitle.includes(eventTitle);
+  });
+
+  return titleMatch ?? TOURS[0];
+}
+
 async function getBookingkitAccessToken() {
   const cachedToken = getCachedAccessToken();
 
@@ -361,8 +373,10 @@ export default function App() {
           const badge = calculateAvailabilityBadge([]);
 
           if (!cancelled && badge) {
+            const primaryTour = TOURS[0];
+
             setAvailabilityBadges({
-              [TOURS[0].id]: badge,
+              [primaryTour.id]: badge,
             });
           }
 
@@ -384,8 +398,10 @@ export default function App() {
         const badge = calculateAvailabilityBadge(eventDates);
 
         if (!cancelled && badge) {
+          const matchedTour = findMatchingTour(activeEvent);
+
           setAvailabilityBadges({
-            [TOURS[0].id]: badge,
+            [matchedTour.id]: badge,
           });
         }
       } catch (error) {
