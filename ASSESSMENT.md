@@ -14,7 +14,7 @@ Please send me the link to the affected page and, if possible, a screenshot of w
 
 Since the issue started after the website update, the most likely cause is related to how the widget is embedded on the new site. The widget is loaded through a small piece of code on the website, so during a relaunch it can sometimes happen that this code is not carried over correctly, is placed in the wrong part of the page, or is prevented from loading by the new website setup.
 
-Once I have the link, I’ll check whether the widget code is still present on the page, whether it is loading correctly, and whether the page shows any obvious blocking issue. I’ll then get back to you with a clear next step.
+Once I have the link, I’ll check whether the widget code is still present on the page, whether it is loading correctly, and whether the page shows any obvious blocking issue. I’ll get back to you with a first assessment as soon as possible, usually within the same business day.
 
 If the cause is related to the website implementation, I’ll summarize the finding in a way that your web agency can quickly act on.
 
@@ -33,9 +33,9 @@ vielen Dank für Ihre Nachricht. Ich verstehe, dass das Buchungswidget nach dem 
 
 Bitte senden Sie mir den Link zur betroffenen Seite und, falls möglich, einen Screenshot der Stelle, an der das Widget erscheinen sollte. Ich prüfe die Seite dann zunächst direkt von meiner Seite aus.
 
-Da das Problem nach dem Website-Update aufgetreten ist, liegt die Ursache wahrscheinlich in der Einbindung auf der neuen Website. Das Widget wird über einen kleinen Code auf der Website geladen. Bei einem Relaunch kann es deshalb passieren, dass dieser Code nicht korrekt übernommen wurde, an einer falschen Stelle eingebunden ist oder durch die neue Website-Konfiguration am Laden gehindert wird.
+Da das Problem nach dem Website-Update aufgetreten ist, liegt die Ursache vermutlich in der Einbindung auf der neuen Website. Das Widget wird über einen kleinen Code auf der Seite geladen. Bei einem Relaunch kann es daher passieren, dass dieser Code nicht korrekt übernommen wurde, an einer falschen Stelle eingebunden ist oder durch die neue Website-Konfiguration am Laden gehindert wird.
 
-Sobald ich den Link habe, prüfe ich, ob der Widget-Code noch auf der Seite vorhanden ist, ob er korrekt geladen wird und ob auf der Seite ein offensichtliches Problem beim Laden des Widgets auftritt. Danach melde ich mich mit einem klaren nächsten Schritt zurück.
+Sobald ich den Link habe, prüfe ich, ob der Widget-Code noch auf der Seite vorhanden ist, ob er korrekt geladen wird und ob auf der Seite ein offensichtliches Problem beim Laden des Widgets auftritt. Danach melde ich mich so schnell wie möglich, in der Regel noch am selben Arbeitstag, mit einer ersten Einschätzung und einem klaren nächsten Schritt zurück.
 
 Falls die Ursache in der Website-Implementierung liegt, fasse ich die genaue Ursache verständlich zusammen, damit Ihre Webagentur sie schnell beheben kann.
 
@@ -75,3 +75,19 @@ I verified the integration in the browser using DevTools:
 - I confirmed that the previous fake booking/payment modal no longer opens.
 
 - I tested the initial script loading under throttled network conditions and confirmed that the React loading state appears while the external bookingkit script is loading.
+
+## Task 5 — Availability badges
+
+I implemented the optional bookingkit API availability badge.
+
+The app requests an OAuth access token using the provided sandbox credentials, caches the token in `sessionStorage` with a small safety margin before expiry, then fetches `/events` and `/dates` for the next 10 days. The app matches the event from `/events` to the availability dates by comparing the event ID with `date.event_id`.
+
+The badge logic follows the requested thresholds: “Almost full” for occupancy above 80%, “Selling fast” above 50%, “Only N spots left” when fewer than 5 spots are available, and “Sold out” when there are no available dates or no available slots. Sold-out cards are visually dimmed.
+
+During local testing, all available dates returned by the sandbox API had `available_slots: 10`, so the event was not sold out and did not qualify for the “Only N spots left” badge. The response also did not expose `capacity` and `booked` values, so I could not honestly calculate `total_booked / total_capacity` for the occupancy-based badges. In that case, the implementation follows the requested `< 50% → No badge` behavior instead of hardcoding an urgency badge.
+
+The mock tour cards do not include bookingkit event IDs, so I matched the sandbox event returned by the API to the primary tour card in the UI.
+
+The API integration does not block the page render. If the API request fails, the page still works normally and logs a warning instead of breaking the UI.
+
+During repeated refresh testing, the sandbox OAuth endpoint sometimes returned `429 Too Many Requests`. To reduce unnecessary requests, I added token caching and reuse of pending OAuth requests.

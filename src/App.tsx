@@ -67,10 +67,209 @@ const TOURS = [
   }
 ];
 
+type BookingkitEvent = {
+  id: string | number;
+  title?: string;
+  name?: string;
+};
+
+type BookingkitDate = {
+  event_id: string | number;
+  capacity?: number;
+  booked?: number;
+  available_slots?: number;
+  start?: string;
+};
+
+type AvailabilityBadge = {
+  label: string;
+  tone: "red" | "amber" | "gray";
+  soldOut?: boolean;
+};
+
+const BOOKINGKIT_TOKEN_CACHE_KEY = "bookingkit_access_token_cache";
+
+let pendingAccessTokenRequest: Promise<string> | null = null;
+
+function getCachedAccessToken() {
+  const cached = sessionStorage.getItem(BOOKINGKIT_TOKEN_CACHE_KEY);
+
+  if (!cached) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(cached) as {
+      token: string;
+      expiresAt: number;
+    };
+
+    if (parsed.token && parsed.expiresAt > Date.now()) {
+      return parsed.token;
+    }
+
+    sessionStorage.removeItem(BOOKINGKIT_TOKEN_CACHE_KEY);
+    return null;
+  } catch {
+    sessionStorage.removeItem(BOOKINGKIT_TOKEN_CACHE_KEY);
+    return null;
+  }
+}
+
+function cacheAccessToken(token: string, expiresIn: number) {
+  sessionStorage.setItem(
+    BOOKINGKIT_TOKEN_CACHE_KEY,
+    JSON.stringify({
+      token,
+      expiresAt: Date.now() + Math.max(expiresIn - 60, 60) * 1000,
+    })
+  );
+}
+
+const badgeStyles: Record<AvailabilityBadge["tone"], string> = {
+  red: "bg-red-600 text-white",
+  amber: "bg-amber-500 text-white",
+  gray: "bg-brand-ink/70 text-white",
+};
+
+function extractArray<T>(payload: unknown, key: string): T[] {
+  if (Array.isArray(payload)) {
+    return payload as T[];
+  }
+
+  if (
+    payload &&
+    typeof payload === "object" &&
+    key in payload &&
+    Array.isArray((payload as Record<string, unknown>)[key])
+  ) {
+    return (payload as Record<string, T[]>)[key];
+  }
+
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    Array.isArray((payload as Record<string, unknown>).data)
+  ) {
+    return (payload as Record<string, T[]>).data;
+  }
+
+  return [];
+}
+
+function formatDate(date: Date) {
+  return date.toISOString().split("T")[0];
+}
+
+function calculateAvailabilityBadge(dates: BookingkitDate[]): AvailabilityBadge | null {
+  if (dates.length === 0) {
+    return { label: "Sold out", tone: "gray", soldOut: true };
+  }
+
+  const totalAvailable = dates.reduce(
+    (sum, date) => sum + Number(date.available_slots ?? 0),
+    0
+  );
+
+  if (totalAvailable <= 0) {
+    return { label: "Sold out", tone: "gray", soldOut: true };
+  }
+
+  if (totalAvailable < 5) {
+    return { label: `Only ${totalAvailable} spots left`, tone: "red" };
+  }
+
+  const hasCapacityData = dates.some(
+    (date) => date.capacity !== undefined && date.booked !== undefined
+  );
+
+  if (!hasCapacityData) {
+    return null;
+  }
+
+  const totalCapacity = dates.reduce((sum, date) => sum + Number(date.capacity ?? 0), 0);
+  const totalBooked = dates.reduce((sum, date) => sum + Number(date.booked ?? 0), 0);
+
+  if (totalCapacity <= 0) {
+    return null;
+  }
+
+  const occupancy = totalBooked / totalCapacity;
+
+  if (occupancy >= 0.8) {
+    return { label: "Almost full", tone: "red" };
+  }
+
+  if (occupancy >= 0.5) {
+    return { label: "Selling fast", tone: "amber" };
+  }
+
+  return null;
+}
+
+async function getBookingkitAccessToken() {
+  const cachedToken = getCachedAccessToken();
+
+  if (cachedToken) {
+    return cachedToken;
+  }
+
+  if (pendingAccessTokenRequest) {
+    return pendingAccessTokenRequest;
+  }
+
+  pendingAccessTokenRequest = (async () => {
+    const clientId = import.meta.env.VITE_BOOKINGKIT_CLIENT_ID;
+    const clientSecret = import.meta.env.VITE_BOOKINGKIT_CLIENT_SECRET;
+    const oauthUrl = import.meta.env.VITE_BOOKINGKIT_OAUTH_URL;
+
+    if (!clientId || !clientSecret || !oauthUrl) {
+      throw new Error("Missing bookingkit API credentials");
+    }
+
+    const response = await fetch(oauthUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: clientId,
+        client_secret: clientSecret,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`OAuth request failed with status ${response.status}`);
+    }
+
+    const data = await response.json();
+    const accessToken = data.access_token;
+    const expiresIn = Number(data.expires_in ?? 3600);
+
+    if (!accessToken) {
+      throw new Error("OAuth response did not include an access token");
+    }
+
+    cacheAccessToken(accessToken, expiresIn);
+
+    return accessToken;
+
+  })();
+
+  try {
+    return await pendingAccessTokenRequest;
+  } finally {
+    pendingAccessTokenRequest = null;
+  }
+}
+
 export default function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [widgetStatus, setWidgetStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [availabilityBadges, setAvailabilityBadges] = useState<Record<number, AvailabilityBadge>>({});
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
@@ -104,6 +303,100 @@ export default function App() {
 
     return () => {
       script.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadAvailabilityBadges() {
+      try {
+        const apiBase = import.meta.env.VITE_BOOKINGKIT_API_BASE;
+
+        if (!apiBase) {
+          return;
+        }
+
+        const accessToken = await getBookingkitAccessToken();
+
+        const eventsResponse = await fetch(`${apiBase.replace(/\/$/, "")}/events`, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        });
+
+        if (!eventsResponse.ok) {
+          throw new Error(`Events request failed with status ${eventsResponse.status}`);
+        }
+
+        const eventsPayload = await eventsResponse.json();
+        const events = extractArray<BookingkitEvent>(eventsPayload, "events");
+
+        if (events.length === 0) {
+          return;
+        }
+
+        const today = new Date();
+        const endDate = new Date(today);
+        endDate.setDate(today.getDate() + 10);
+
+        const datesUrl = new URL(`${apiBase.replace(/\/$/, "")}/dates`);
+        datesUrl.searchParams.set("available_from", formatDate(today));
+        datesUrl.searchParams.set("end_date", formatDate(endDate));
+
+        const datesResponse = await fetch(datesUrl.toString(), {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        });
+
+        if (!datesResponse.ok) {
+          throw new Error(`Dates request failed with status ${datesResponse.status}`);
+        }
+
+        const datesPayload = await datesResponse.json();
+        const dates = extractArray<BookingkitDate>(datesPayload, "dates");
+
+        if (dates.length === 0) {
+          const badge = calculateAvailabilityBadge([]);
+
+          if (!cancelled && badge) {
+            setAvailabilityBadges({
+              [TOURS[0].id]: badge,
+            });
+          }
+
+          return;
+        }
+
+        const activeEvent = events.find((event) =>
+          dates.some((date) => String(date.event_id) === String(event.id))
+        );
+
+        if (!activeEvent) {
+          return;
+        }
+
+        const eventDates = dates.filter(
+          (date) => String(date.event_id) === String(activeEvent.id)
+        );
+
+        const badge = calculateAvailabilityBadge(eventDates);
+
+        if (!cancelled && badge) {
+          setAvailabilityBadges({
+            [TOURS[0].id]: badge,
+          });
+        }
+      } catch (error) {
+        console.warn("Could not load bookingkit availability badges", error);
+      }
+    }
+
+    loadAvailabilityBadges();
+
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -249,9 +542,14 @@ export default function App() {
       <section className="py-24 max-w-7xl mx-auto px-6 w-full">
         <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
           <div className="max-w-xl">
-            <span className="text-brand-olive font-medium uppercase tracking-[0.2em] text-xs mb-4 block">Handpicked for you</span>
-            <h2 className="text-4xl md:text-5xl font-serif">Our Most Popular Experiences</h2>
+            <span className="text-brand-olive font-medium uppercase tracking-[0.2em] text-xs mb-4 block">
+              Handpicked for you
+            </span>
+            <h2 className="text-4xl md:text-5xl font-serif">
+              Our Most Popular Experiences
+            </h2>
           </div>
+
           <button className="text-brand-olive font-bold flex items-center gap-2 group">
             View all 24 tours
             <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -259,67 +557,85 @@ export default function App() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {TOURS.map((tour, index) => (
-            <motion.div
-              key={tour.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              viewport={{ once: true }}
-              className="group cursor-pointer"
-              onClick={scrollToBooking}
-            >
-              <div className="relative aspect-[4/5] rounded-3xl overflow-hidden mb-6">
-                <img
-                  src={tour.image}
-                  alt={tour.title}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="absolute top-4 left-4">
-                  <span className="bg-white/90 backdrop-blur-md text-brand-ink px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
-                    {tour.tag}
-                  </span>
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-6">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      scrollToBooking();
-                    }}
-                    className="w-full bg-white text-brand-ink py-3 rounded-xl font-bold translate-y-4 group-hover:translate-y-0 transition-transform"
-                  >
-                    Quick Book
-                  </button>
-                </div>
-              </div>
+          {TOURS.map((tour, index) => {
+            const availabilityBadge = availabilityBadges[tour.id];
 
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="text-xl font-serif font-bold group-hover:text-brand-olive transition-colors">{tour.title}</h3>
-                <div className="flex items-center gap-1 text-sm font-bold">
-                  <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                  {tour.rating}
-                </div>
-              </div>
+            return (
+              <motion.div
+                key={tour.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                viewport={{ once: true }}
+                className={`group cursor-pointer transition-opacity ${availabilityBadge?.soldOut ? "opacity-60" : ""}`}
+                onClick={scrollToBooking}
+              >
+                <div className="relative aspect-[4/5] rounded-3xl overflow-hidden mb-6">
+                  <img
+                    src={tour.image}
+                    alt={tour.title}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    referrerPolicy="no-referrer"
+                  />
 
-              <p className="text-sm text-brand-ink/60 mb-4 line-clamp-2 leading-relaxed">
-                {tour.description}
-              </p>
+                  <div className="absolute top-4 left-4 right-4 flex flex-wrap gap-2">
+                    <span className="bg-white/90 backdrop-blur-md text-brand-ink px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
+                      {tour.tag}
+                    </span>
 
-              <div className="flex items-center justify-between pt-4 border-t border-brand-ink/5">
-                <div className="flex items-center gap-4 text-xs text-brand-ink/40 font-medium">
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {tour.duration}
+                    {availabilityBadge && (
+                      <span
+                        className={`${badgeStyles[availabilityBadge.tone]} backdrop-blur-md px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest`}
+                      >
+                        {availabilityBadge.label}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-6">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        scrollToBooking();
+                      }}
+                      className="w-full bg-white text-brand-ink py-3 rounded-xl font-bold translate-y-4 group-hover:translate-y-0 transition-transform"
+                    >
+                      Quick Book
+                    </button>
                   </div>
                 </div>
-                <div className="text-lg font-serif font-bold text-brand-olive">
-                  €{tour.price}
+
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-xl font-serif font-bold group-hover:text-brand-olive transition-colors">
+                    {tour.title}
+                  </h3>
+
+                  <div className="flex items-center gap-1 text-sm font-bold">
+                    <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                    {tour.rating}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+
+                <p className="text-sm text-brand-ink/60 mb-4 line-clamp-2 leading-relaxed">
+                  {tour.description}
+                </p>
+
+                <div className="flex items-center justify-between pt-4 border-t border-brand-ink/5">
+                  <div className="flex items-center gap-4 text-xs text-brand-ink/40 font-medium">
+                    <div className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {tour.duration}
+                    </div>
+                  </div>
+
+                  <div className="text-lg font-serif font-bold text-brand-olive">
+                    €{tour.price}
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </section>
 
