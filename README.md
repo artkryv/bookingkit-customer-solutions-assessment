@@ -1,3 +1,9 @@
+# Solution
+
+My assessment response and implementation notes are in [ASSESSMENT.md](./ASSESSMENT.md).
+
+---
+
 # Solutions Engineer Assessment - Adventure Berlin
 
 A mock tour-booking website for Berlin activities. The bookingkit widget integration is missing - your job is to build it.
